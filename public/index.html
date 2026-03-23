@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Website Generator</title>
+<style>
+:root {
+  --bg: #0d0f18;
+  --surface: #161923;
+  --surface2: #1e2235;
+  --surface3: #252a40;
+  --border: #2a3050;
+  --accent: #7c6fef;
+  --accent-hover: #6a5ee0;
+  --green: #4ade80;
+  --red: #f87171;
+  --yellow: #fbbf24;
+  --blue: #60a5fa;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --radius: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── Header ── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 16px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.logo-icon { font-size: 22px; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.badge {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(124,111,239,0.15);
+  color: var(--accent);
+  border: 1px solid rgba(124,111,239,0.3);
+}
+
+/* ── Layout ── */
+.app {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ── Left Sidebar ── */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Mode tabs */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.mode-tab {
+  padding: 14px 8px;
+  text-align: center;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+.mode-tab .tab-icon { font-size: 18px; }
+.mode-tab:hover { color: var(--text); background: var(--surface2); }
+.mode-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(124,111,239,0.05); }
+
+/* Sidebar panels */
+.sidebar-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+/* Mode panels */
+.mode-panel { display: none; flex-direction: column; gap: 14px; }
+.mode-panel.active { display: flex; }
+
+/* Form elements */
+.field { display: flex; flex-direction: column; gap: 6px; }
+label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+input[type="text"], input[type="password"], textarea, select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+select { cursor: pointer; }
+.hint { font-size: 11px; color: var(--muted); line-height: 1.5; }
+.hint a { color: var(--accent); text-decoration: none; }
+.hint a:hover { text-decoration: underline; }
+
+/* Buttons */
+.btn {
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
+.btn-success { background: #16a34a; color: #fff; }
+.btn-success:hover:not(:disabled) { background: #15803d; }
+.btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn-outline:hover:not(:disabled) { background: var(--surface2); border-color: var(--accent); }
+.btn-red { background: #dc2626; color: #fff; }
+.btn-red:hover:not(:disabled) { background: #b91c1c; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+.btn-sm { padding: 7px 14px; font-size: 12px; width: auto; }
+
+/* Image upload drop zone */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 28px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--muted);
+  font-size: 13px;
+}
+.drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); color: var(--text); background: rgba(124,111,239,0.05); }
+.drop-zone .dz-icon { font-size: 32px; margin-bottom: 8px; }
+.drop-zone input { display: none; }
+.img-preview { border-radius: 8px; overflow: hidden; position: relative; }
+.img-preview img { width: 100%; max-height: 160px; object-fit: cover; border-radius: 8px; display: block; }
+.img-preview .remove-img {
+  position: absolute; top: 6px; right: 6px;
+  background: rgba(0,0,0,0.7); color: #fff; border: none;
+  border-radius: 50%; width: 24px; height: 24px;
+  cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;
+}
+
+/* Status section */
+.status-section {
+  border-top: 1px solid var(--border);
+  padding: 16px 20px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.status-row { display: flex; align-items: center; gap: 8px; }
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted); flex-shrink: 0;
+  transition: background 0.3s;
+}
+.status-dot.idle    { background: var(--muted); }
+.status-dot.working { background: var(--yellow); animation: pulse 1s ease-in-out infinite; }
+.status-dot.done    { background: var(--green); }
+.status-dot.error   { background: var(--red); }
+.status-dot.deploying { background: var(--blue); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.status-text { font-size: 12px; color: var(--muted); }
+.status-text.working { color: var(--yellow); }
+.status-text.done    { color: var(--green); }
+.status-text.error   { color: var(--red); }
+
+/* Log */
+.log-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  max-height: 100px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-height: 1.6;
+}
+.log-box .ok   { color: var(--green); }
+.log-box .err  { color: var(--red); }
+.log-box .info { color: var(--accent); }
+
+/* Deploy section */
+.deploy-section {
+  border-top: 1px solid var(--border);
+  padding: 16px 20px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.deploy-section h4 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.deploy-row { display: flex; gap: 8px; }
+.deploy-row input { flex: 1; }
+.live-url {
+  background: rgba(74,222,128,0.08);
+  border: 1px solid rgba(74,222,128,0.3);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: none;
+}
+.live-url a { color: var(--green); font-size: 13px; font-weight: 600; word-break: break-all; text-decoration: none; }
+.live-url a:hover { text-decoration: underline; }
+
+/* Divider */
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+/* ── Right Preview Panel ── */
+.preview-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+.preview-toolbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  flex-shrink: 0;
+  gap: 12px;
+}
+.preview-tabs-row { display: flex; gap: 0; }
+.ptab {
+  padding: 0 16px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  user-select: none;
+  white-space: nowrap;
+}
+.ptab:hover { color: var(--text); }
+.ptab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.toolbar-actions { display: flex; gap: 8px; align-items: center; }
+
+.preview-content { flex: 1; overflow: hidden; position: relative; min-height: 0; }
+#preview-iframe {
+  width: 100%; height: 100%; border: none; background: #fff; display: none;
+}
+#code-editor {
+  width: 100%; height: 100%; border: none;
+  background: #0a0c14; color: #e2e8f0;
+  padding: 20px 24px;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.8;
+  resize: none; outline: none; display: none;
+  tab-size: 2;
+}
+
+/* Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 20px;
+  color: var(--muted);
+  text-align: center;
+  padding: 40px;
+}
+.empty-state .es-icon { font-size: 64px; opacity: 0.25; }
+.empty-state h2 { font-size: 20px; color: var(--text); opacity: 0.5; font-weight: 500; }
+.empty-state p { font-size: 14px; max-width: 340px; line-height: 1.6; }
+.steps-preview {
+  display: flex;
+  gap: 20px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.step-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 12px;
+  text-align: center;
+  min-width: 110px;
+}
+.step-card .sc-icon { font-size: 24px; margin-bottom: 6px; }
+.step-card span { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+.step-card small { color: var(--muted); }
+
+/* Generating overlay */
+.generating-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(13,15,24,0.92);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  z-index: 10;
+}
+.generating-overlay.show { display: flex; }
+.spinner {
+  width: 48px; height: 48px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.gen-text { font-size: 15px; color: var(--text); }
+.gen-sub  { font-size: 12px; color: var(--muted); }
+
+/* Groq key section */
+.groq-key-bar {
+  background: rgba(124,111,239,0.08);
+  border: 1px solid rgba(124,111,239,0.2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.groq-key-bar input { flex: 1; background: transparent; border: none; padding: 0; font-size: 12px; }
+.groq-key-bar input:focus { outline: none; }
+.groq-key-bar label { font-size: 11px; white-space: nowrap; margin-bottom: 0; }
+
+/* Color palette chips */
+.palette { display: flex; flex-wrap: wrap; gap: 4px; }
+.pchip {
+  width: 24px; height: 24px; border-radius: 4px;
+  border: 1px solid rgba(255,255,255,0.1);
+  cursor: default;
+  transition: transform 0.15s;
+}
+.pchip:hover { transform: scale(1.2); }
+
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .sidebar { max-height: 55vh; }
+  body { overflow: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <span class="logo-icon">⚡</span>
+    AI Website Generator
+  </div>
+  <div class="header-right">
+    <span class="badge">Groq • llama-3.3-70b • Free</span>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ── LEFT SIDEBAR ── -->
+  <aside class="sidebar">
+
+    <!-- Mode Tabs -->
+    <div class="mode-tabs">
+      <div class="mode-tab active" id="tab-prompt" onclick="switchMode('prompt')">
+        <span class="tab-icon">✍️</span>
+        <span>Prompt</span>
+      </div>
+      <div class="mode-tab" id="tab-figma" onclick="switchMode('figma')">
+        <span class="tab-icon">🎨</span>
+        <span>Figma</span>
+      </div>
+      <div class="mode-tab" id="tab-image" onclick="switchMode('image')">
+        <span class="tab-icon">🖼️</span>
+        <span>Image</span>
+      </div>
+    </div>
+
+    <div class="sidebar-body">
+
+      <!-- Groq API Key (always visible) -->
+      <div class="groq-key-bar">
+        <label>🔑 Groq Key</label>
+        <input type="password" id="groq-key" placeholder="gsk_... (free at console.groq.com)"/>
+      </div>
+
+      <!-- ── MODE 1: Text Prompt ── -->
+      <div class="mode-panel active" id="panel-prompt">
+        <div class="field">
+          <label>Describe your website</label>
+          <textarea id="prompt-input" rows="5" placeholder="e.g. A modern portfolio website for a software engineer with a dark theme, hero section, skills, projects, and contact form..."></textarea>
+        </div>
+        <div class="field">
+          <label>Style</label>
+          <select id="style-select">
+            <option value="modern">Modern & Minimal</option>
+            <option value="bold">Bold & Colorful</option>
+            <option value="dark">Dark & Techy</option>
+            <option value="corporate">Corporate & Professional</option>
+            <option value="creative">Creative & Artistic</option>
+            <option value="startup">Startup / SaaS</option>
+            <option value="ecommerce">E-commerce / Shop</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="btn-prompt" onclick="generateFromPrompt()">
+          ✨ Generate Website
+        </button>
+      </div>
+
+      <!-- ── MODE 2: Figma ── -->
+      <div class="mode-panel" id="panel-figma">
+        <div class="field">
+          <label>Figma File ID</label>
+          <input type="text" id="figma-id" placeholder="e.g. 5U5LhiTbhDQ1EGM0aiLOjS"/>
+          <span class="hint">From URL: figma.com/file/<strong>FILE_ID</strong>/...</span>
+        </div>
+        <div class="field">
+          <label>Figma Access Token</label>
+          <input type="password" id="figma-token" placeholder="figd_..."/>
+          <span class="hint">Figma Settings → <a href="https://www.figma.com/settings" target="_blank">Personal Access Tokens</a></span>
+        </div>
+        <div id="figma-palette" style="display:none">
+          <label>Detected Colors</label>
+          <div class="palette" id="palette-chips"></div>
+        </div>
+        <button class="btn btn-primary" id="btn-figma" onclick="generateFromFigma()">
+          🎨 Import & Generate
+        </button>
+      </div>
+
+      <!-- ── MODE 3: Image ── -->
+      <div class="mode-panel" id="panel-image">
+        <div class="field">
+          <label>Upload Screenshot / Design</label>
+          <div class="drop-zone" id="drop-zone" onclick="document.getElementById('img-input').click()" ondragover="handleDragOver(event)" ondrop="handleDrop(event)">
+            <input type="file" id="img-input" accept="image/*" onchange="handleImageSelect(event)"/>
+            <div id="dz-content">
+              <div class="dz-icon">📸</div>
+              <div>Drop image here or click to upload</div>
+              <small style="font-size:11px;margin-top:4px;display:block">PNG, JPG, WEBP — max 10MB</small>
+            </div>
+          </div>
+          <div class="img-preview" id="img-preview" style="display:none">
+            <img id="preview-img" src="" alt="preview"/>
+            <button class="remove-img" onclick="removeImage()">×</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Additional Instructions (optional)</label>
+          <input type="text" id="img-prompt" placeholder="e.g. make it dark themed, add animations..."/>
+        </div>
+        <button class="btn btn-primary" id="btn-image" onclick="generateFromImage()">
+          🖼️ Generate from Image
+        </button>
+      </div>
+
+    </div><!-- end sidebar-body -->
+
+    <!-- Status -->
+    <div class="status-section">
+      <div class="status-row">
+        <div class="status-dot idle" id="status-dot"></div>
+        <span class="status-text" id="status-text">Ready — choose a mode and generate</span>
+      </div>
+      <div class="log-box" id="log">Waiting...\n</div>
+    </div>
+
+    <!-- Deploy -->
+    <div class="deploy-section">
+      <h4>🚀 Deploy to Netlify</h4>
+      <div class="deploy-row">
+        <input type="password" id="netlify-token" placeholder="Netlify token (nfp_...)"/>
+      </div>
+      <button class="btn btn-success btn-sm" id="btn-deploy" onclick="deployToNetlify()" disabled style="width:100%">
+        🌐 Deploy Live
+      </button>
+      <div class="live-url" id="live-url-box">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px">✅ Live URL:</div>
+        <a id="live-url-link" href="#" target="_blank"></a>
+      </div>
+    </div>
+
+  </aside><!-- end sidebar -->
+
+  <!-- ── RIGHT PREVIEW PANEL ── -->
+  <section class="preview-panel">
+    <div class="preview-toolbar">
+      <div class="preview-tabs-row">
+        <div class="ptab active" id="ptab-preview" onclick="switchPreviewTab('preview')">👁 Preview</div>
+        <div class="ptab" id="ptab-code" onclick="switchPreviewTab('code')">📝 Code</div>
+      </div>
+      <div class="toolbar-actions">
+        <button class="btn btn-outline btn-sm" id="btn-refresh" onclick="refreshPreview()" disabled>🔄 Refresh</button>
+        <button class="btn btn-outline btn-sm" id="btn-download" onclick="downloadHTML()" disabled>⬇️ Download HTML</button>
+        <button class="btn btn-outline btn-sm" onclick="resetAll()">🗑 Reset</button>
+      </div>
+    </div>
+
+    <div class="preview-content">
+      <!-- Empty state -->
+      <div class="empty-state" id="empty-state">
+        <div class="es-icon">🌐</div>
+        <h2>Your website will appear here</h2>
+        <p>Choose a mode on the left, enter your Groq API key, and generate a website in seconds.</p>
+        <div class="steps-preview">
+          <div class="step-card">
+            <div class="sc-icon">✍️</div>
+            <span>Prompt</span>
+            <small>Describe it</small>
+          </div>
+          <div class="step-card">
+            <div class="sc-icon">🎨</div>
+            <span>Figma</span>
+            <small>Import design</small>
+          </div>
+          <div class="step-card">
+            <div class="sc-icon">🖼️</div>
+            <span>Image</span>
+            <small>Screenshot → code</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generating overlay -->
+      <div class="generating-overlay" id="gen-overlay">
+        <div class="spinner"></div>
+        <div class="gen-text" id="gen-overlay-text">Generating your website...</div>
+        <div class="gen-sub">Groq llama-3.3-70b is writing your code ⚡</div>
+      </div>
+
+      <iframe id="preview-iframe" title="Website Preview" sandbox="allow-scripts allow-same-origin"></iframe>
+      <textarea id="code-editor" spellcheck="false" placeholder="Generated HTML will appear here..."></textarea>
+    </div>
+  </section>
+
+</div><!-- end app -->
+
+<script>
+const API = '/api';
+let currentMode = 'prompt';
+let currentPreviewTab = 'preview';
+let hasCode = false;
+let uploadedFile = null;
+
+// ── Logging ───────────────────────────────────────────────────────────────
+function log(msg, type = '') {
+  const el = document.getElementById('log');
+  const span = document.createElement('span');
+  if (type) span.className = type;
+  span.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n`;
+  el.appendChild(span);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ── Status ────────────────────────────────────────────────────────────────
+function setStatus(state, msg) {
+  const dot  = document.getElementById('status-dot');
+  const text = document.getElementById('status-text');
+  dot.className  = `status-dot ${state}`;
+  text.className = `status-text ${state}`;
+  text.textContent = msg;
+}
+
+// ── Overlay ───────────────────────────────────────────────────────────────
+function showOverlay(msg = 'Generating your website...') {
+  document.getElementById('gen-overlay-text').textContent = msg;
+  document.getElementById('gen-overlay').classList.add('show');
+}
+function hideOverlay() {
+  document.getElementById('gen-overlay').classList.remove('show');
+}
+
+// ── Mode switch ───────────────────────────────────────────────────────────
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`tab-${mode}`).classList.add('active');
+  document.getElementById(`panel-${mode}`).classList.add('active');
+}
+
+// ── Preview tab switch ────────────────────────────────────────────────────
+function switchPreviewTab(tab) {
+  currentPreviewTab = tab;
+  document.getElementById('ptab-preview').className = tab === 'preview' ? 'ptab active' : 'ptab';
+  document.getElementById('ptab-code').className    = tab === 'code'    ? 'ptab active' : 'ptab';
+  document.getElementById('preview-iframe').style.display = (tab === 'preview' && hasCode) ? 'block' : 'none';
+  document.getElementById('code-editor').style.display    = (tab === 'code'    && hasCode) ? 'block' : 'none';
+  document.getElementById('empty-state').style.display    = hasCode ? 'none' : 'flex';
+}
+
+// ── Load preview after generation ─────────────────────────────────────────
+async function loadPreview() {
+  const res = await fetch(`${API}/preview`);
+  if (!res.ok) return;
+  const { html } = await res.json();
+  if (!html) return;
+
+  hasCode = true;
+  document.getElementById('code-editor').value = html;
+
+  const iframe = document.getElementById('preview-iframe');
+  const doc = iframe.contentDocument || iframe.contentWindow.document;
+  doc.open(); doc.write(html); doc.close();
+
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('btn-deploy').disabled   = false;
+  document.getElementById('btn-refresh').disabled  = false;
+  document.getElementById('btn-download').disabled = false;
+  switchPreviewTab('preview');
+}
+
+// ── Refresh preview ───────────────────────────────────────────────────────
+function refreshPreview() {
+  const html   = document.getElementById('code-editor').value;
+  const iframe = document.getElementById('preview-iframe');
+  const doc    = iframe.contentDocument || iframe.contentWindow.document;
+  doc.open(); doc.write(html); doc.close();
+  log('Preview refreshed', 'info');
+}
+
+// ── Download HTML ─────────────────────────────────────────────────────────
+function downloadHTML() {
+  window.location.href = `${API}/download`;
+}
+
+// ── MODE 1: Generate from Prompt ──────────────────────────────────────────
+async function generateFromPrompt() {
+  const prompt   = document.getElementById('prompt-input').value.trim();
+  const style    = document.getElementById('style-select').value;
+  const groqKey  = document.getElementById('groq-key').value.trim();
+
+  if (!prompt)  { alert('Please describe your website'); return; }
+  if (!groqKey) { alert('Please enter your Groq API key (free at console.groq.com)'); return; }
+
+  setStatus('working', 'Generating website...');
+  showOverlay('Writing your website with AI...');
+  document.getElementById('btn-prompt').disabled = true;
+  log('Sending prompt to Groq llama-3.3-70b...', 'info');
+
+  try {
+    const res = await fetch(`${API}/generate/prompt`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, style, groqKey })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    log(`✓ ${data.message} (${data.htmlLength?.toLocaleString()} chars)`, 'ok');
+    setStatus('done', 'Website generated!');
+    await loadPreview();
+
+  } catch (err) {
+    log(`✗ ${err.message}`, 'err');
+    setStatus('error', 'Generation failed');
+  }
+
+  hideOverlay();
+  document.getElementById('btn-prompt').disabled = false;
+}
+
+// ── MODE 2: Generate from Figma ───────────────────────────────────────────
+async function generateFromFigma() {
+  const fileId     = document.getElementById('figma-id').value.trim();
+  const figmaToken = document.getElementById('figma-token').value.trim();
+  const groqKey    = document.getElementById('groq-key').value.trim();
+
+  if (!fileId)     { alert('Please enter your Figma File ID'); return; }
+  if (!figmaToken) { alert('Please enter your Figma Access Token'); return; }
+  if (!groqKey)    { alert('Please enter your Groq API key'); return; }
+
+  setStatus('working', 'Fetching Figma design...');
+  showOverlay('Importing Figma design...');
+  document.getElementById('btn-figma').disabled = true;
+  log('Connecting to Figma API...', 'info');
+
+  try {
+    const res = await fetch(`${API}/generate/figma`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileId, figmaToken, groqKey })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    log(`✓ ${data.message}`, 'ok');
+
+    // Show color palette
+    if (data.colors?.length) {
+      document.getElementById('figma-palette').style.display = 'block';
+      document.getElementById('palette-chips').innerHTML =
+        data.colors.slice(0, 16).map(c =>
+          `<div class="pchip" style="background:${c}" title="${c}"></div>`
+        ).join('');
+    }
+
+    setStatus('done', 'Website generated from Figma!');
+    document.getElementById('gen-overlay-text').textContent = 'Generating code from design...';
+    await loadPreview();
+
+  } catch (err) {
+    log(`✗ ${err.message}`, 'err');
+    setStatus('error', 'Failed: ' + err.message);
+  }
+
+  hideOverlay();
+  document.getElementById('btn-figma').disabled = false;
+}
+
+// ── MODE 3: Generate from Image ───────────────────────────────────────────
+async function generateFromImage() {
+  const groqKey   = document.getElementById('groq-key').value.trim();
+  const imgPrompt = document.getElementById('img-prompt').value.trim();
+
+  if (!uploadedFile) { alert('Please upload an image'); return; }
+  if (!groqKey)      { alert('Please enter your Groq API key'); return; }
+
+  setStatus('working', 'Analyzing image...');
+  showOverlay('Analyzing your design image...');
+  document.getElementById('btn-image').disabled = true;
+  log('Uploading image to Groq Vision...', 'info');
+
+  try {
+    const formData = new FormData();
+    formData.append('image', uploadedFile);
+    formData.append('groqKey', groqKey);
+    if (imgPrompt) formData.append('prompt', imgPrompt);
+
+    const res = await fetch(`${API}/generate/image`, {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    log(`✓ ${data.message} (${data.htmlLength?.toLocaleString()} chars)`, 'ok');
+    setStatus('done', 'Website generated from image!');
+    await loadPreview();
+
+  } catch (err) {
+    log(`✗ ${err.message}`, 'err');
+    setStatus('error', 'Failed: ' + err.message);
+  }
+
+  hideOverlay();
+  document.getElementById('btn-image').disabled = false;
+}
+
+// ── Deploy to Netlify ─────────────────────────────────────────────────────
+async function deployToNetlify() {
+  const netlifyToken = document.getElementById('netlify-token').value.trim();
+  if (!netlifyToken) { alert('Please enter your Netlify access token'); return; }
+
+  // Save any code edits first
+  const editedHTML = document.getElementById('code-editor').value;
+  if (editedHTML) {
+    await fetch(`${API}/update-html`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ html: editedHTML })
+    });
+  }
+
+  setStatus('deploying', 'Deploying to Netlify...');
+  document.getElementById('btn-deploy').disabled = true;
+  log('Zipping and uploading to Netlify...', 'info');
+
+  try {
+    const res = await fetch(`${API}/deploy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ netlifyToken })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    log(`✓ Live! ${data.url}`, 'ok');
+    setStatus('done', '🎉 Website is live!');
+
+    const box  = document.getElementById('live-url-box');
+    const link = document.getElementById('live-url-link');
+    link.href        = data.url;
+    link.textContent = data.url;
+    box.style.display = 'block';
+
+  } catch (err) {
+    log(`✗ ${err.message}`, 'err');
+    setStatus('error', 'Deploy failed');
+  }
+
+  document.getElementById('btn-deploy').disabled = false;
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────────
+async function resetAll() {
+  if (!confirm('Reset everything?')) return;
+  await fetch(`${API}/reset`, { method: 'POST' });
+  hasCode = false;
+  uploadedFile = null;
+  document.getElementById('log').innerHTML = 'Reset.\n';
+  document.getElementById('code-editor').value = '';
+  document.getElementById('empty-state').style.display = 'flex';
+  document.getElementById('preview-iframe').style.display = 'none';
+  document.getElementById('code-editor').style.display = 'none';
+  document.getElementById('btn-deploy').disabled   = true;
+  document.getElementById('btn-refresh').disabled  = true;
+  document.getElementById('btn-download').disabled = true;
+  document.getElementById('live-url-box').style.display = 'none';
+  document.getElementById('figma-palette').style.display = 'none';
+  document.getElementById('img-preview').style.display = 'none';
+  document.getElementById('dz-content').style.display = 'block';
+  setStatus('idle', 'Ready — choose a mode and generate');
+}
+
+// ── Image upload handling ─────────────────────────────────────────────────
+function handleImageSelect(e) {
+  const file = e.target.files[0];
+  if (file) setUploadedImage(file);
+}
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.add('drag-over');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) setUploadedImage(file);
+}
+function setUploadedImage(file) {
+  uploadedFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('img-preview').style.display = 'block';
+    document.getElementById('dz-content').style.display  = 'none';
+  };
+  reader.readAsDataURL(file);
+  log(`Image loaded: ${file.name} (${(file.size/1024).toFixed(0)}KB)`, 'info');
+}
+function removeImage() {
+  uploadedFile = null;
+  document.getElementById('img-preview').style.display = 'none';
+  document.getElementById('dz-content').style.display  = 'block';
+  document.getElementById('img-input').value = '';
+}
+</script>
+</body>
+</html>
